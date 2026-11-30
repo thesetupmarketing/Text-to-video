@@ -1,0 +1,8 @@
+.venv/
+.venv312/
+models/
+.env
+jobs/
+__pycache__/
+*.pyc
+*.mp4

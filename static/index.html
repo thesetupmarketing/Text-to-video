@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmos 3 Nano — AI Movie Studio</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131822;
+      --panel-2: #1a2130;
+      --border: #273145;
+      --text: #e6edf7;
+      --muted: #93a1b8;
+      --accent: #76b900; /* NVIDIA green */
+      --accent-hover: #8cd400;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(19, 24, 34, 0.9);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.1rem; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(118, 185, 0, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(118, 185, 0, 0.35);
+    }
+    .container {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+    }
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    h2 { margin: 0 0 16px; font-size: 1.05rem; font-weight: 600; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; margin-top: 14px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 170px; resize: vertical; }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--panel-2);
+      transition: border-color 0.2s;
+    }
+    .dropzone:hover { border-color: var(--accent); }
+    .dropzone img {
+      max-height: 180px;
+      max-width: 100%;
+      border-radius: 8px;
+      margin-top: 10px;
+      display: none;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(118, 185, 0, 0.12);
+    }
+    .actions { display: flex; gap: 10px; margin-top: 18px; }
+    button.primary {
+      flex: 1;
+      background: var(--accent);
+      color: #0b0e14;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .job-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .job-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .status-pill {
+      font-size: 0.75rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      font-weight: 700;
+      background: #273145;
+    }
+    .status-running { background: rgba(118, 185, 0, 0.2); color: var(--accent); }
+    .status-completed { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .status-failed { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .status-paused { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .progress-bar {
+      height: 8px;
+      background: #0b0e14;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.4s ease;
+    }
+    .live-detail {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #c9f080;
+      background: rgba(118, 185, 0, 0.08);
+      border: 1px solid rgba(118, 185, 0, 0.25);
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-top: 8px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+    .small { font-size: 0.8rem; color: var(--muted); }
+    video { width: 100%; border-radius: 8px; margin-top: 10px; background: #000; }
+    .shot-preview {
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: #0d1119;
+      font-size: 0.82rem;
+    }
+    .shot-line { padding: 4px 0; border-bottom: 1px solid #1c2433; }
+    .shot-line:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Cosmos 3 Nano Movie Studio</span>
+      <span class="badge" id="apiBadge">Checking API...</span>
+    </div>
+    <div class="small">Image + Script &rarr; 5s to 5h HD Video</div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h2>1. Create Movie / Video</h2>
+      <form id="movieForm">
+        <label>Project Title</label>
+        <input type="text" id="title" value="My Cosmos Movie" required />
+
+        <label>Starting Reference Photo (Frame 0)</label>
+        <div class="dropzone" id="dropzone">
+          <div id="dropText">Click or drag &amp; drop an image (JPG, PNG, WebP)</div>
+          <input type="file" id="imageInput" accept="image/*" hidden required />
+          <img id="previewImg" alt="Preview" />
+        </div>
+
+        <label>Complete Movie / Video Script</label>
+        <textarea id="script" placeholder="Write your full script here. Separate scenes with blank lines or SCENE 1:, SCENE 2:...&#10;&#10;Example:&#10;SCENE 1: A lone astronaut stands on a red desert ridge at sunrise, wind blowing dust across the visor.&#10;&#10;SCENE 2: The astronaut walks toward a glowing crystalline monolith in the distance as the camera tracks smoothly." required></textarea>
+
+        <label>Target Duration (5 seconds to 5 hours)</label>
+        <div class="row">
+          <input type="number" id="durationSec" min="5" max="18000" value="15" required />
+          <select id="resolution">
+            <option value="720_16_9" selected>720p HD (16:9) — High Quality</option>
+            <option value="480_16_9">480p SD (16:9) — Faster</option>
+            <option value="256_16_9">256p Fast (16:9) — Draft</option>
+          </select>
+        </div>
+        <div class="presets">
+          <button type="button" class="preset-btn" data-sec="5">5s</button>
+          <button type="button" class="preset-btn active" data-sec="15">15s</button>
+          <button type="button" class="preset-btn" data-sec="60">1 min</button>
+          <button type="button" class="preset-btn" data-sec="300">5 min</button>
+          <button type="button" class="preset-btn" data-sec="1800">30 min</button>
+          <button type="button" class="preset-btn" data-sec="3600">1 hour</button>
+          <button type="button" class="preset-btn" data-sec="18000">5 hours</button>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>AI Engine</label>
+            <select id="backend">
+              <option value="local_ltx" selected>Local GPU — LTX-Video (Free &amp; Unlimited)</option>
+              <option value="cosmos_api">NVIDIA Cloud — Cosmos 3 Nano API</option>
+            </select>
+          </div>
+          <div>
+            <label>Continuity Mode</label>
+            <select id="continuityMode">
+              <option value="chain" selected>Last-Frame Chaining (Smooth Movie)</option>
+              <option value="anchor">Original Photo Anchor (Every Clip)</option>
+            </select>
+          </div>
+        </div>
+        <label>Inference Steps (Quality: 20=Fast, 30=Balanced, 40=High)</label>
+        <input type="number" id="steps" min="10" max="50" value="30" />
+
+        <div class="actions">
+          <button type="button" class="secondary" id="previewPlanBtn">Preview Shot Plan</button>
+          <button type="submit" class="primary" id="generateBtn">Generate Movie</button>
+        </div>
+      </form>
+
+      <div id="planPreview" class="shot-preview" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h2 style="margin:0;">2. Generation Queue &amp; Output</h2>
+        <button class="secondary" id="clearAllBtn" style="padding:6px 12px;font-size:0.8rem;">Clear All</button>
+      </div>
+      <div id="jobsList" class="small">No jobs yet. Upload a photo and script to start.</div>
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById("dropzone");
+    const imageInput = document.getElementById("imageInput");
+    const previewImg = document.getElementById("previewImg");
+    const dropText = document.getElementById("dropText");
+    const durationInput = document.getElementById("durationSec");
+
+    dropzone.addEventListener("click", () => imageInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); });
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      if (e.dataTransfer.files.length) {
+        imageInput.files = e.dataTransfer.files;
+        showPreview(e.dataTransfer.files[0]);
+      }
+    });
+    imageInput.addEventListener("change", () => {
+      if (imageInput.files.length) showPreview(imageInput.files[0]);
+    });
+
+    function showPreview(file) {
+      const url = URL.createObjectURL(file);
+      previewImg.src = url;
+      previewImg.style.display = "inline-block";
+      dropText.textContent = file.name;
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        durationInput.value = btn.dataset.sec;
+      });
+    });
+
+    document.getElementById("previewPlanBtn").addEventListener("click", async () => {
+      const fd = new FormData();
+      fd.append("script", document.getElementById("script").value || "Cinematic scene.");
+      fd.append("target_duration_sec", durationInput.value);
+      fd.append("resolution", document.getElementById("resolution").value);
+      const res = await fetch("/api/preview-plan", { method: "POST", body: fd });
+      const data = await res.json();
+      const box = document.getElementById("planPreview");
+      box.style.display = "block";
+      box.innerHTML = `<strong>${data.total_shots} shots</strong> (~${data.total_duration_sec}s total)` +
+        data.shots.map(s => `<div class="shot-line"><b>Shot ${s.index + 1}</b> (${s.duration_sec}s / ${s.num_frames}f): ${escapeHtml(s.prompt)}</div>`).join("") +
+        (data.truncated ? `<div class="small">Showing first 50 of ${data.total_shots} shots...</div>` : "");
+    });
+
+    document.getElementById("movieForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!imageInput.files.length) {
+        alert("Please upload a starting image first.");
+        return;
+      }
+      const btn = document.getElementById("generateBtn");
+      btn.disabled = true;
+      btn.textContent = "Starting...";
+      try {
+        const fd = new FormData();
+        fd.append("image", imageInput.files[0]);
+        fd.append("title", document.getElementById("title").value);
+        fd.append("script", document.getElementById("script").value);
+        fd.append("target_duration_sec", durationInput.value);
+        fd.append("resolution", document.getElementById("resolution").value);
+        fd.append("backend", document.getElementById("backend").value);
+        fd.append("continuity_mode", document.getElementById("continuityMode").value);
+        fd.append("num_inference_steps", document.getElementById("steps").value);
+
+        const res = await fetch("/api/jobs", { method: "POST", body: fd });
+        if (!res.ok) {
+          const err = await res.json();
+          alert("Error: " + (err.detail || res.statusText));
+        } else {
+          await refreshJobs();
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Movie";
+      }
+    });
+
+    async function jobAction(jobId, action) {
+      await fetch(`/api/jobs/${jobId}/${action}`, { method: "POST" });
+      await refreshJobs();
+    }
+
+    async function deleteJob(jobId) {
+      await fetch(`/api/jobs/${jobId}`, { method: "DELETE" });
+      await refreshJobs();
+    }
+
+    document.getElementById("clearAllBtn").addEventListener("click", async () => {
+      if (!confirm("Cancel any running jobs and clear the entire queue?")) return;
+      await fetch("/api/jobs", { method: "DELETE" });
+      await refreshJobs();
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function formatElapsed(createdAt) {
+      const sec = Math.max(0, Math.floor(Date.now() / 1000 - createdAt));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return h > 0 ? `${h}h ${m}m ${s}s` : `${m}m ${s}s`;
+    }
+
+    async function refreshJobs() {
+      const res = await fetch("/api/jobs");
+      const data = await res.json();
+      const list = document.getElementById("jobsList");
+      if (!data.jobs.length) {
+        list.innerHTML = '<div class="small">No jobs yet. Upload a photo and script to start.</div>';
+        return;
+      }
+      list.innerHTML = data.jobs.map(job => {
+        const statusClass = `status-${job.status}`;
+        const controls = [];
+        if (job.status === "running") {
+          controls.push(`<button class="secondary" onclick="jobAction('${job.job_id}','pause')">Pause</button>`);
+          controls.push(`<button class="secondary" onclick="jobAction('${job.job_id}','cancel')">Cancel</button>`);
+        } else if (job.status === "paused" || job.status === "failed" || job.status === "cancelled") {
+          controls.push(`<button class="secondary" onclick="jobAction('${job.job_id}','start')">Resume</button>`);
+        }
+        controls.push(`<button class="secondary" style="color:#f87171;" onclick="deleteJob('${job.job_id}')">Delete</button>`);
+
+        const liveHtml = (job.status === "running" || job.status === "stitching")
+          ? `<div class="live-detail"><span class="pulse-dot"></span><span>${escapeHtml(job.status_detail || "Working...")} &bull; Elapsed: ${formatElapsed(job.created_at)}</span></div>`
+          : "";
+
+        const latestClipHtml = (job.status !== "completed" && job.completed_shots > 0)
+          ? `<div class="small" style="margin-top:6px;"><a href="/api/jobs/${job.job_id}/clips/${job.completed_shots - 1}" target="_blank" style="color:var(--accent);">Preview latest rendered clip (#${job.completed_shots})</a></div>`
+          : "";
+
+        const videoHtml = job.status === "completed"
+          ? `<video controls src="/api/jobs/${job.job_id}/video"></video>
+             <div style="margin-top:8px;"><a href="/api/jobs/${job.job_id}/video" download style="color:var(--accent);">Download Final MP4</a></div>`
+          : "";
+        const errHtml = job.error ? `<div class="small" style="color:#f87171;margin-top:6px;">${escapeHtml(job.error)}</div>` : "";
+        return `
+          <div class="job-item">
+            <div class="job-header">
+              <strong>${escapeHtml(job.title)}</strong>
+              <span class="status-pill ${statusClass}">${job.status} (${job.progress_pct}%)</span>
+            </div>
+            <div class="small">${job.completed_shots} / ${job.total_shots} clips &bull; ${job.target_duration_sec}s target &bull; ${job.resolution} &bull; ${job.backend || "local_ltx"}</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${job.progress_pct}%"></div></div>
+            ${liveHtml}
+            ${latestClipHtml}
+            <div style="display:flex;gap:8px;margin-top:8px;">${controls.join("")}</div>
+            ${errHtml}
+            ${videoHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function init() {
+      const cfg = await (await fetch("/api/config")).json();
+      const badge = document.getElementById("apiBadge");
+      badge.textContent = cfg.local_ready ? "Local GPU Ready (Unlimited)" : (cfg.api_configured ? "NVIDIA API Ready" : "Not Configured");
+      await refreshJobs();
+      setInterval(refreshJobs, 1500);
+    }
+    init();
+  </script>
+</body>
+</html>
